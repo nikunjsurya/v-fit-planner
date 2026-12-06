@@ -1,6 +1,6 @@
 # V-Fit Planner
 
-A personal, single-user fitness planner: weekly workouts, daily tracking, vegetarian meal-prep, grocery list, progress logs, and reminder placeholders. Mobile-first, dark-only, fully offline. Ships as an installable PWA you add to your iPhone home screen. Architected so a React Native / Expo iOS port stays a mechanical refactor.
+A personal, single-user fitness planner: one Today screen (workout of the day, daily habits, sleep, notes) with Workouts, Progress and Settings one tap away in the header. Mobile-first, dark-only, fully offline. Ships as an installable PWA you add to your iPhone home screen. Architected so a React Native / Expo iOS port stays a mechanical refactor.
 
 ## Stack
 
@@ -75,7 +75,6 @@ src/
     validateImport.ts      # pure: structural validator + migrator for backups
   data/
     initialData.ts         # types + default workouts, groceries, profile
-    mealData.ts            # static meal-prep sessions, protein/carb/avoid lists
   lib/
     utils.ts               # cn() className helper
   components/
@@ -85,9 +84,6 @@ src/
     tabs/
       DashboardTab.tsx     # Today: habits, sleep, meal-prep boxes, daily note
       WorkoutsTab.tsx      # weekly plan, edit, per-exercise done/skip/replace + notes
-      MealsTab.tsx         # static reference: protein, carb, avoid
-      MealPrepTab.tsx      # weekly cooking sessions + portion sizes
-      GroceryTab.tsx       # checklist + auto-fill staples
       ProgressTab.tsx      # weight / waist / sleep history
       SettingsTab.tsx      # editable profile, reminder placeholders, backup, reset
 ```
@@ -99,7 +95,6 @@ All state lives in `localStorage` under these keys:
 | Key | Shape |
 |---|---|
 | `fit_workouts` | `WorkoutDay[]` (slot, exercises, cardio) |
-| `fit_groceries` | `GroceryCategory[]` |
 | `fit_tracking` | `Record<yyyy-MM-dd, DailyTracking>` |
 | `fit_progress` | `ProgressEntry[]` (weight/waist/sleep history) |
 | `fit_reminders` | `ReminderSettings` (placeholder time fields) |
@@ -123,8 +118,8 @@ Because the app is local-only, the only durable backup of your data is the JSON 
 
 Run `npm run dev` and walk through:
 
-1. Fresh load with empty `localStorage` → defaults seed every tab without errors.
-2. Switch every tab — no console errors.
+1. Fresh load with empty `localStorage` → Today renders without errors.
+2. Open Workouts, Progress, Settings from the header and come back → no console errors.
 3. Workouts → open Push → edit a name and exercise → Save → refresh → edit persists.
 4. Workouts → mark an exercise Done / Skip / Replace → refresh → status persists.
 5. Workouts → open the per-exercise note → type → refresh → note persists.
@@ -137,7 +132,7 @@ Run `npm run dev` and walk through:
 12. Settings → corrupt one key in DevTools (`localStorage.setItem('fit_workouts', '{not json')`) → reload → app still loads (slice falls back, console warns).
 13. Settings → Restore with a malformed file → friendly inline error, state unchanged.
 14. Settings → Reset → confirm → all slices return to defaults.
-15. DevTools mobile viewport (375px) → bottom tab bar visible, all tabs render legibly.
+15. DevTools mobile viewport (375px) → header icons visible, week strip fits without sideways scroll.
 
 PWA-only checks (run `npm run build && npm run preview`):
 
@@ -149,7 +144,6 @@ PWA-only checks (run `npm run build && npm run preview`):
 
 - Data lives in one browser / one installed PWA. No sync across devices, no account, no recovery if you wipe Safari data without exporting first.
 - The reminder time fields are stored only — no notifications fire. Web Push on iOS Safari requires a separate setup that the React Native port handles more cleanly.
-- The Meals and Meal Prep tabs are reference-only; they don't yet persist per-day meal choices.
 - Day-of-week mapping is hard-coded to the night-shift (Tue–Sat) schedule. Editing your shift in Settings updates the displayed text but does not yet regenerate the rotation.
 - `lint` is just `tsc --noEmit`; there's no ESLint or test framework. Verification is via the manual smoke test above.
 
@@ -158,7 +152,7 @@ PWA-only checks (run `npm run build && npm run preview`):
 The PWA is the bridge. When ready to put this in the App Store, the architecture is set up so the port is mechanical:
 
 1. **Storage**: replace the body of `src/hooks/useLocalStorage.ts` with `@react-native-async-storage/async-storage`. The public hook signature stays — every consumer keeps working.
-2. **Routing**: today, `Layout.tsx` switches tabs via `useState`. Replace with `@react-navigation/bottom-tabs`. The seven tab components are already self-contained.
+2. **Routing**: today, `Layout.tsx` switches screens via `useState` (Today + three header screens). Replace with a stack navigator. The four screen components are already self-contained.
 3. **UI**: `View` / `Text` / `TextInput` instead of `div` / `span` / `input`; `NativeWind` keeps Tailwind classNames working, otherwise translate to `StyleSheet`.
 4. **Pure logic** in `src/utils/dayPlan.ts` and `src/utils/validateImport.ts` ports unchanged.
 5. **Local notifications**: `expo-notifications`. Watch the `reminders` slice in a `useEffect` inside `AppProvider` and call `Notifications.scheduleNotificationAsync` whenever a time changes. Cancel and re-schedule on update.

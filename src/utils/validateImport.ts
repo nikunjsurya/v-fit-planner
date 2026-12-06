@@ -3,8 +3,6 @@ import {
   WorkoutDay,
   Exercise,
   CardioConfig,
-  GroceryCategory,
-  GroceryItem,
   UserProfile,
   defaultProfile,
   WorkoutSlot,
@@ -34,8 +32,6 @@ const MAX_NOTE_LENGTH = 2_000;
 const MAX_WORKOUTS = 14;
 const MAX_EXERCISES_PER_WORKOUT = 50;
 const MAX_ALTERNATIVES_PER_EXERCISE = 20;
-const MAX_GROCERY_CATEGORIES = 30;
-const MAX_GROCERY_ITEMS_PER_CATEGORY = 300;
 const MAX_TRACKING_DAYS = 2_000;
 const MAX_EXERCISE_TRACKING_PER_DAY = 200;
 const MAX_PROGRESS_ENTRIES = 2_000;
@@ -82,7 +78,6 @@ export type ImportPayload = {
   schemaVersion: number;
   exportedAt?: string;
   workouts: WorkoutDay[];
-  groceries: GroceryCategory[];
   tracking: Record<string, DailyTracking>;
   progress: ProgressEntry[];
   reminders: ReminderSettings;
@@ -222,33 +217,6 @@ function validateWorkout(raw: unknown, idx: number): WorkoutDay | string {
   };
 }
 
-function validateGroceryItem(raw: unknown): GroceryItem | string {
-  if (!isObject(raw)) return 'item is not an object';
-  const { id, name, checked } = raw;
-  if (!isId(id)) return 'item.id missing or invalid';
-  if (!isRequiredString(name)) return 'item.name missing or too long';
-  if (!isBool(checked)) return 'item.checked must be boolean';
-  return { id, name, checked };
-}
-
-function validateGroceryCategory(raw: unknown, idx: number): GroceryCategory | string {
-  if (!isObject(raw)) return `groceries[${idx}] is not an object`;
-  const { id, category, items } = raw;
-  if (!isId(id)) return `groceries[${idx}].id missing or invalid`;
-  if (!isRequiredString(category)) return `groceries[${idx}].category missing or too long`;
-  if (!Array.isArray(items)) return `groceries[${idx}].items must be an array`;
-  if (items.length > MAX_GROCERY_ITEMS_PER_CATEGORY)
-    return `groceries[${idx}].items has too many entries`;
-  const out: GroceryItem[] = [];
-  for (let i = 0; i < items.length; i++) {
-    const item = validateGroceryItem(items[i]);
-    if (typeof item === 'string')
-      return `groceries[${idx}].items[${i}]: ${item}`;
-    out.push(item);
-  }
-  return { id, category, items: out };
-}
-
 function validateExerciseTracking(raw: unknown): ExerciseTracking | null {
   if (!isObject(raw)) return null;
   const { status, replacementName, note } = raw;
@@ -349,13 +317,10 @@ export function validateImport(raw: unknown): ImportPayload {
   }
 
   if (!Array.isArray(raw.workouts)) throw new ImportValidationError('workouts must be an array.');
-  if (!Array.isArray(raw.groceries)) throw new ImportValidationError('groceries must be an array.');
   if (!Array.isArray(raw.progress)) throw new ImportValidationError('progress must be an array.');
   if (!isObject(raw.tracking)) throw new ImportValidationError('tracking must be an object.');
   if (!isObject(raw.reminders)) throw new ImportValidationError('reminders must be an object.');
   if (raw.workouts.length > MAX_WORKOUTS) throw new ImportValidationError('workouts has too many entries.');
-  if (raw.groceries.length > MAX_GROCERY_CATEGORIES)
-    throw new ImportValidationError('groceries has too many categories.');
   if (raw.progress.length > MAX_PROGRESS_ENTRIES)
     throw new ImportValidationError('progress has too many entries.');
 
@@ -364,13 +329,6 @@ export function validateImport(raw: unknown): ImportPayload {
     const r = validateWorkout(raw.workouts[i], i);
     if (typeof r === 'string') throw new ImportValidationError(r);
     workouts.push(r);
-  }
-
-  const groceries: GroceryCategory[] = [];
-  for (let i = 0; i < raw.groceries.length; i++) {
-    const r = validateGroceryCategory(raw.groceries[i], i);
-    if (typeof r === 'string') throw new ImportValidationError(r);
-    groceries.push(r);
   }
 
   const progress: ProgressEntry[] = [];
@@ -432,7 +390,6 @@ export function validateImport(raw: unknown): ImportPayload {
     schemaVersion: SCHEMA_VERSION,
     ...(isBoundedString(raw.exportedAt) ? { exportedAt: raw.exportedAt } : {}),
     workouts,
-    groceries,
     tracking,
     progress,
     reminders: remindersResult,

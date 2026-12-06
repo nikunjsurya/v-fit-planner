@@ -29,9 +29,9 @@ const EMPTY_TRACKING: DailyTracking = {
 
 type PlanMode = 'primary' | 'alternate';
 
-export default function WorkoutsTab() {
+export default function WorkoutsTab({ initialWorkoutId = null }: { initialWorkoutId?: string | null }) {
   const { workouts, setWorkouts, tracking, setTracking, selectedDate } = useAppContext();
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(initialWorkoutId);
   const [planMode, setPlanMode] = useState<PlanMode>('primary');
   const [isEditing, setIsEditing] = useState(false);
   const [editData, setEditData] = useState<WorkoutDay | null>(null);

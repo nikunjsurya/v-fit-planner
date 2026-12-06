@@ -89,5 +89,22 @@ export function useLocalStorage<T>(
     }
   }, [key, value]);
 
+  // Another tab wrote this key: adopt its value so tabs don't overwrite each
+  // other with stale state. (setItem with an unchanged value fires no event,
+  // so the write-back above can't ping-pong.)
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== key) return;
+      try {
+        setValue(e.newValue === null ? fallback : (JSON.parse(e.newValue) as T));
+      } catch {
+        /* ignore a corrupt cross-tab write; this tab keeps its state */
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+    // fallback is a module-level default; key is the only real dependency.
+  }, [key]);
+
   return [value, setValue];
 }

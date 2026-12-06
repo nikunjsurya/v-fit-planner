@@ -53,7 +53,7 @@ function hasTrackingActivity(day: DailyTracking | undefined): boolean {
   return false;
 }
 
-export default function DashboardTab() {
+export default function DashboardTab({ onOpenWorkout }: { onOpenWorkout?: (id: string) => void }) {
   const { tracking, setTracking, workouts, selectedDate, setSelectedDate } = useAppContext();
   const [missedWorkout, setMissedWorkout] = useState<{ date: string; workout: WorkoutDay } | null>(null);
 
@@ -156,7 +156,7 @@ export default function DashboardTab() {
             ›
           </button>
         </div>
-        <div className="flex justify-between items-center min-w-[320px] gap-2">
+        <div className="flex justify-between items-center gap-1">
           {weekDays.map(day => {
             const isSelected = isSameDay(day, selectedDate);
             const isToday = isSameDay(day, new Date());
@@ -168,7 +168,7 @@ export default function DashboardTab() {
                 onClick={() => setSelectedDate(day)}
                 aria-label={`Select ${format(day, 'EEEE, MMM do')}`}
                 aria-pressed={isSelected}
-                className={`flex flex-col items-center justify-center py-2 px-3 rounded-2xl min-w-[3.5rem] transition-all ${
+                className={`flex flex-col items-center justify-center py-2 px-1 rounded-2xl flex-1 min-w-0 transition-all ${
                   isSelected
                     ? 'bg-emerald-500 text-slate-950 scale-105 shadow-md shadow-emerald-500/20'
                     : isToday
@@ -299,6 +299,15 @@ export default function DashboardTab() {
                     <CheckCircle2 className="w-4 h-4 mr-2" />
                     {plannedWorkoutCompleted ? 'Completed' : 'Mark completed'}
                   </button>
+                  {onOpenWorkout && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenWorkout(expectedWorkout.id)}
+                      className="flex items-center px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-800 text-sm font-bold text-slate-200 hover:bg-slate-700 transition"
+                    >
+                      Open exercises
+                    </button>
+                  )}
                 </div>
               </div>
             ) : (

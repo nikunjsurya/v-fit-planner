@@ -1,13 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { validateImport, SCHEMA_VERSION } from './validateImport';
-import { defaultWorkouts, defaultGroceries, defaultProfile } from '../data/initialData';
+import { defaultWorkouts, defaultProfile } from '../data/initialData';
 
 // Minimum payload that should pass validation.
 function minimalPayload() {
   return {
     schemaVersion: SCHEMA_VERSION,
     workouts: defaultWorkouts,
-    groceries: defaultGroceries,
     progress: [],
     tracking: {},
     reminders: {
@@ -41,8 +40,12 @@ describe('validateImport', () => {
 
   it('rejects required arrays that are not arrays', () => {
     expect(() => validateImport({ ...minimalPayload(), workouts: 'oops' })).toThrow();
-    expect(() => validateImport({ ...minimalPayload(), groceries: {} })).toThrow();
     expect(() => validateImport({ ...minimalPayload(), progress: null })).toThrow();
+  });
+
+  it('still imports old backups that carry the removed groceries field', () => {
+    const out = validateImport({ ...minimalPayload(), groceries: [{ junk: true }] });
+    expect(out).not.toHaveProperty('groceries');
   });
 
   it('rejects tracking with unsafe prototype-pollution keys (JSON-parsed path)', () => {
@@ -53,8 +56,6 @@ describe('validateImport', () => {
     const valid = minimalPayload();
     const evilJson = `{"schemaVersion":${SCHEMA_VERSION},"workouts":${JSON.stringify(
       valid.workouts,
-    )},"groceries":${JSON.stringify(
-      valid.groceries,
     )},"progress":[],"tracking":{"__proto__":{"creatine":true,"water":true,"shake1":false,"shake2":false,"workoutCompleted":null}},"reminders":${JSON.stringify(
       valid.reminders,
     )},"profile":${JSON.stringify(valid.profile)}}`;

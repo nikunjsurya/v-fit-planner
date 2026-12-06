@@ -3,17 +3,16 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   Dispatch,
   SetStateAction,
 } from 'react';
-import { startOfDay } from 'date-fns';
+import { isSameDay, startOfDay } from 'date-fns';
 import {
   WorkoutDay,
-  GroceryCategory,
   UserProfile,
   defaultWorkouts,
-  defaultGroceries,
   defaultProfile,
   ensureWorkoutAlternates,
 } from '../data/initialData';
@@ -37,7 +36,6 @@ export type {
 
 const STORAGE_KEYS = {
   workouts: 'fit_workouts',
-  groceries: 'fit_groceries',
   tracking: 'fit_tracking',
   progress: 'fit_progress',
   reminders: 'fit_reminders',
@@ -55,8 +53,6 @@ const defaultReminders: ReminderSettings = {
 type AppContextType = {
   workouts: WorkoutDay[];
   setWorkouts: Dispatch<SetStateAction<WorkoutDay[]>>;
-  groceries: GroceryCategory[];
-  setGroceries: Dispatch<SetStateAction<GroceryCategory[]>>;
   tracking: Record<string, DailyTracking>;
   setTracking: Dispatch<SetStateAction<Record<string, DailyTracking>>>;
   progress: ProgressEntry[];
@@ -83,10 +79,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     STORAGE_KEYS.workouts,
     defaultWorkouts,
   );
-  const [groceries, setGroceries] = useLocalStorage<GroceryCategory[]>(
-    STORAGE_KEYS.groceries,
-    defaultGroceries,
-  );
   const [tracking, setTracking] = useLocalStorage<Record<string, DailyTracking>>(
     STORAGE_KEYS.tracking,
     {},
@@ -106,6 +98,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [selectedDate, setSelectedDate] = useState<Date>(() =>
     startOfDay(new Date()),
   );
+  // Midnight rollover while the app stays open: move "today" forward (and the
+  // selection with it, if the user was on today) and re-render so every
+  // isSameDay(day, new Date()) check picks up the new date.
+  const todayRef = useRef(startOfDay(new Date()));
+  const [, forceRender] = useState(0);
+  useEffect(() => {
+    const tick = () => {
+      const now = startOfDay(new Date());
+      const prev = todayRef.current;
+      if (isSameDay(now, prev)) return;
+      todayRef.current = now;
+      setSelectedDate(sel => (isSameDay(sel, prev) ? now : sel));
+      forceRender(n => n + 1);
+    };
+    const timer = window.setInterval(tick, 60_000);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', tick);
+    };
+  }, []);
+
   const normalizedWorkouts = useMemo(
     () => ensureWorkoutAlternates(workouts),
     [workouts],
@@ -123,7 +137,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       window.confirm('Reset all data to defaults? This cannot be undone.')
     ) {
       setWorkouts(defaultWorkouts);
-      setGroceries(defaultGroceries);
       setTracking({});
       setProgress([]);
       setReminders(defaultReminders);
@@ -139,7 +152,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       schemaVersion: SCHEMA_VERSION,
       exportedAt: new Date().toISOString(),
       workouts,
-      groceries,
       tracking,
       progress,
       reminders,
@@ -159,7 +171,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     const data = validateImport(parsed); // throws ImportValidationError on failure
     setWorkouts(data.workouts);
-    setGroceries(data.groceries);
     setTracking(data.tracking);
     setProgress(data.progress);
     setReminders(data.reminders);
@@ -170,7 +181,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     <AppContext.Provider
       value={{
         workouts: normalizedWorkouts, setWorkouts,
-        groceries, setGroceries,
         tracking, setTracking,
         progress, setProgress,
         reminders, setReminders,

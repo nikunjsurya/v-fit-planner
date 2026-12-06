@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0 - 2026-12-06
+
+- Today is now the only main screen. The seven-tab bar is gone; Workouts,
+  Progress and Settings are icons in the header, each with a back-to-Today.
+- Removed the Meals, Meal Prep and Grocery screens and their stored data.
+  Old backups that include groceries still import (the field is ignored).
+- Today's workout card has an "Open exercises" button straight to the session.
+- Fixed: "today" didn't roll over at midnight while the app stayed open.
+- Fixed: two open tabs overwrote each other; tabs now sync via storage events.
+- Fixed: the week strip overflowed phone screens; all seven days now fit.
+
 ## 0.2.3 - 2026-04-30
 
 - Added full alternate workout plans for every training day, matching the same

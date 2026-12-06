@@ -9,14 +9,6 @@ const PAGE_VISUALS = {
     src: '/images/workout-rotation.svg',
     alt: 'Workout rotation with strength training equipment',
   },
-  meals: {
-    src: '/images/meal-prep-fuel.svg',
-    alt: 'Meal prep bowls and protein ingredients',
-  },
-  grocery: {
-    src: '/images/grocery-prep-list.svg',
-    alt: 'Grocery checklist with meal-prep staples',
-  },
   progress: {
     src: '/images/progress-metrics.svg',
     alt: 'Fitness progress chart',

@@ -30,18 +30,6 @@ export type CardioConfig = {
   incline?: string;
 };
 
-export type GroceryItem = {
-  id: string;
-  name: string;
-  checked: boolean;
-};
-
-export type GroceryCategory = {
-  id: string;
-  category: string;
-  items: GroceryItem[];
-};
-
 export type UserProfile = {
   name: string;
   age: number;
@@ -204,40 +192,3 @@ export function ensureWorkoutAlternates(workouts: WorkoutDay[]): WorkoutDay[] {
   return changed ? normalized : workouts;
 }
 
-export const defaultGroceries: GroceryCategory[] = [
-  {
-    id: uuidv4(),
-    category: 'Protein',
-    items: [
-      { id: uuidv4(), name: 'Soya Chunks', checked: false },
-      { id: uuidv4(), name: 'Tofu', checked: false },
-      { id: uuidv4(), name: 'Paneer', checked: false },
-      { id: uuidv4(), name: 'Greek Yogurt / Skyr / Curd', checked: false },
-      { id: uuidv4(), name: 'Chickpeas (Chana)', checked: false },
-      { id: uuidv4(), name: 'Rajma (Kidney Beans)', checked: false },
-      { id: uuidv4(), name: 'Lentils', checked: false },
-      { id: uuidv4(), name: 'Milk', checked: false },
-      { id: uuidv4(), name: 'Whey Protein', checked: false },
-    ],
-  },
-  {
-    id: uuidv4(),
-    category: 'Carbs',
-    items: [
-      { id: uuidv4(), name: 'Rice', checked: false },
-      { id: uuidv4(), name: 'Oats', checked: false },
-      { id: uuidv4(), name: 'Bananas', checked: false },
-      { id: uuidv4(), name: 'Potatoes', checked: false },
-      { id: uuidv4(), name: 'Vector Cereal / Cornflakes', checked: false },
-      { id: uuidv4(), name: 'Frozen Parathas', checked: false },
-    ],
-  },
-  {
-    id: uuidv4(),
-    category: 'Other',
-    items: [
-      { id: uuidv4(), name: 'Vegetables / Salad Mix', checked: false },
-      { id: uuidv4(), name: 'Creatine', checked: false },
-    ],
-  },
-];
