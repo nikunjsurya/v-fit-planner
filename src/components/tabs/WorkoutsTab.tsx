@@ -7,6 +7,8 @@ import {
   AlertTriangle,
   Dumbbell,
   Edit3,
+  Plus,
+  Trash2,
   Save,
   X,
   Shuffle,
@@ -16,7 +18,7 @@ import {
 } from 'lucide-react';
 import { WorkoutDay, Exercise } from '../../data/initialData';
 import { formatDateKey } from '../../utils/dateKeys';
-import PageVisual from '../ui/PageVisual';
+import { v4 as uuidv4 } from 'uuid';
 
 const EMPTY_TRACKING: DailyTracking = {
   creatine: false,
@@ -35,6 +37,8 @@ export default function WorkoutsTab({ initialWorkoutId = null }: { initialWorkou
   const [planMode, setPlanMode] = useState<PlanMode>('primary');
   const [isEditing, setIsEditing] = useState(false);
   const [editData, setEditData] = useState<WorkoutDay | null>(null);
+  // Which list the editor works on: the plan that was on screen when Edit was tapped.
+  const [editKey, setEditKey] = useState<'exercises' | 'alternateExercises'>('exercises');
   const [openNoteFor, setOpenNoteFor] = useState<string | null>(null);
 
   // Always read from the canonical workouts list so saves stay in sync.
@@ -52,7 +56,7 @@ export default function WorkoutsTab({ initialWorkoutId = null }: { initialWorkou
 
   const startEdit = () => {
     if (!activeWorkout) return;
-    setPlanMode('primary');
+    setEditKey(planMode === 'alternate' && activeWorkout.alternateExercises?.length ? 'alternateExercises' : 'exercises');
     setEditData(JSON.parse(JSON.stringify(activeWorkout)));
     setIsEditing(true);
   };
@@ -60,15 +64,24 @@ export default function WorkoutsTab({ initialWorkoutId = null }: { initialWorkou
   const saveEdit = () => {
     if (!editData) return;
     // Don't let users save a workout with a blank or whitespace-only
-    // name — it propagates everywhere (sidebar, missed-workout banner,
+    // name: it propagates everywhere (sidebar, missed-workout banner,
     // tracking foreign keys) and looks like the app is broken.
     if (!editData.name.trim()) {
       window.alert('Workout name cannot be empty.');
       return;
     }
-    setWorkouts(prev => prev.map(w => (w.id === editData.id ? editData : w)));
+    // Rows added but left without a name are dropped instead of saved as blanks.
+    const kept = (editData[editKey] ?? []).filter(ex => ex.name.trim());
+    const saved = { ...editData, [editKey]: kept };
+    setWorkouts(prev => prev.map(w => (w.id === saved.id ? saved : w)));
     setIsEditing(false);
   };
+
+  const editList = editData?.[editKey] ?? [];
+  const setEditList = (list: Exercise[]) => editData && setEditData({ ...editData, [editKey]: list });
+  const addExercise = () =>
+    setEditList([...editList, { id: uuidv4(), name: '', sets: '3 sets x 10 reps', rest: '60s', alternatives: [] }]);
+  const removeExercise = (idx: number) => setEditList(editList.filter((_, i) => i !== idx));
 
   const updateExercise = (
     idx: number,
@@ -76,7 +89,7 @@ export default function WorkoutsTab({ initialWorkoutId = null }: { initialWorkou
     value: string,
   ) => {
     if (!editData) return;
-    const newEx = [...editData.exercises];
+    const newEx = [...editList];
     const currentExercise = newEx[idx];
     if (!currentExercise) return;
     if (field === 'alternatives') {
@@ -87,29 +100,28 @@ export default function WorkoutsTab({ initialWorkoutId = null }: { initialWorkou
     } else {
       newEx[idx] = { ...currentExercise, [field]: value };
     }
-    setEditData({ ...editData, exercises: newEx });
+    setEditList(newEx);
   };
 
   const updateExerciseTracking = (
     exerciseId: string,
-    patch: Partial<ExerciseTracking> | null,
+    patch: { [K in keyof ExerciseTracking]?: ExerciseTracking[K] | undefined },
   ) => {
     setTracking(prev => {
       const day = prev[trackingDateStr] ?? EMPTY_TRACKING;
       const exMap = { ...(day.exercises ?? {}) };
-      if (patch === null) {
-        delete exMap[exerciseId];
-      } else {
-        const existing = exMap[exerciseId] ?? { status: 'done' as const };
-        exMap[exerciseId] = { ...existing, ...patch };
-      }
+      const next = { ...exMap[exerciseId], ...patch };
+      if (next.status !== 'replaced') delete next.replacementName;
+      if (!next.status) delete next.status;
+      if (!next.status && !next.note) delete exMap[exerciseId];
+      else exMap[exerciseId] = next as ExerciseTracking; // undefined keys were deleted above
       return { ...prev, [trackingDateStr]: { ...EMPTY_TRACKING, ...day, exercises: exMap } };
     });
   };
 
   const setStatus = (ex: Exercise, status: ExerciseTracking['status'] | null) => {
     if (status === null) {
-      updateExerciseTracking(ex.id, null);
+      updateExerciseTracking(ex.id, { status: undefined });
       return;
     }
     if (status === 'replaced') {
@@ -159,11 +171,23 @@ export default function WorkoutsTab({ initialWorkoutId = null }: { initialWorkou
           </Field>
         </div>
 
-        <h3 className="text-xl font-bold mt-8 mb-4">Exercises</h3>
+        <h3 className="text-xl font-bold mt-8 mb-4">
+          {editKey === 'alternateExercises' ? 'Alternate exercises' : 'Exercises'}
+        </h3>
         <div className="space-y-4">
-          {editData.exercises.map((ex, idx) => (
+          {editList.map((ex, idx) => (
             <Card key={ex.id} className="bg-slate-900 border-slate-800">
               <CardContent className="p-4 space-y-3">
+                <div className="flex justify-end -mb-2">
+                  <button
+                    type="button"
+                    onClick={() => removeExercise(idx)}
+                    aria-label={`Remove exercise ${idx + 1}`}
+                    className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-red-300 hover:bg-red-500/10"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" /> Remove
+                  </button>
+                </div>
                 <div className="grid sm:grid-cols-2 gap-3">
                   <Field label={`Exercise ${idx + 1}`}>
                     <input
@@ -194,7 +218,7 @@ export default function WorkoutsTab({ initialWorkoutId = null }: { initialWorkou
                 </div>
                 <Field label="Alternatives (comma-separated)">
                   <input
-                    value={ex.alternatives.join(', ')}
+                    defaultValue={ex.alternatives.join(', ')}
                     maxLength={500}
                     onChange={e => updateExercise(idx, 'alternatives', e.target.value.slice(0, 500))}
                     className="w-full bg-slate-950 border border-slate-800 rounded px-2 py-1.5 text-sm text-white focus:border-emerald-500 outline-none"
@@ -203,6 +227,16 @@ export default function WorkoutsTab({ initialWorkoutId = null }: { initialWorkou
               </CardContent>
             </Card>
           ))}
+          <Button
+            variant="outline"
+            onClick={addExercise}
+            className="w-full border-dashed border-slate-700 bg-transparent text-slate-200"
+          >
+            <Plus className="w-4 h-4 mr-2" /> Add exercise
+          </Button>
+          <Button onClick={saveEdit} className="w-full bg-emerald-500 text-slate-950 hover:bg-emerald-400">
+            <Save className="w-4 h-4 mr-2" /> Save
+          </Button>
         </div>
       </div>
     );
@@ -233,7 +267,7 @@ export default function WorkoutsTab({ initialWorkoutId = null }: { initialWorkou
             >
               &larr; Back
             </Button>
-            <h2 className="text-3xl font-bold tracking-tight text-white">{activeWorkout.name}</h2>
+            <h2 className="text-2xl font-bold tracking-tight text-white">{activeWorkout.name}</h2>
           </div>
           <Button
             variant="outline"
@@ -241,8 +275,8 @@ export default function WorkoutsTab({ initialWorkoutId = null }: { initialWorkou
             onClick={startEdit}
             className="border-slate-700 bg-slate-800"
           >
-            <Edit3 className="w-4 h-4 md:mr-2" />
-            <span className="hidden md:inline">Edit</span>
+            <Edit3 className="w-4 h-4 mr-2" />
+            Edit
           </Button>
         </div>
 
@@ -362,8 +396,6 @@ export default function WorkoutsTab({ initialWorkoutId = null }: { initialWorkou
         </p>
       </div>
 
-      <PageVisual name="workouts" />
-
       <div className="grid gap-4 sm:grid-cols-2">
         {workouts.map(workout => (
           <Card
@@ -399,7 +431,7 @@ export default function WorkoutsTab({ initialWorkoutId = null }: { initialWorkou
         <div className="text-xs font-medium text-amber-200/80">
           <p className="font-bold text-amber-500 mb-1 tracking-widest uppercase">Pro tip</p>
           <ul className="space-y-1 list-disc list-inside">
-            <li>Machine busy? Use Replace and pick an alternative — don't skip.</li>
+            <li>Machine busy? Use Replace and pick an alternative, don't skip.</li>
             <li>Start light for the first 2 weeks.</li>
             <li>No ego lifting. Stop on sharp pain.</li>
           </ul>
@@ -411,10 +443,10 @@ export default function WorkoutsTab({ initialWorkoutId = null }: { initialWorkou
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="space-y-1">
-      <label className="text-[10px] uppercase font-bold text-slate-500">{label}</label>
+    <label className="block space-y-1">
+      <span className="text-[10px] uppercase font-bold text-slate-500">{label}</span>
       {children}
-    </div>
+    </label>
   );
 }
 

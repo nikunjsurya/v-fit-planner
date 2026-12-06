@@ -1,14 +1,12 @@
-import { ArrowLeft, Dumbbell, Settings, TrendingUp } from 'lucide-react';
+import { ArrowLeft, Dumbbell, Settings } from 'lucide-react';
 import { useState } from 'react';
 import DashboardTab from './tabs/DashboardTab';
 import WorkoutsTab from './tabs/WorkoutsTab';
-import ProgressTab from './tabs/ProgressTab';
 import SettingsTab from './tabs/SettingsTab';
 
 // Today is the app. Everything else is one tap away in the header and comes back to Today.
 const SECONDARY = [
   { id: 'workouts', label: 'Workouts', icon: Dumbbell },
-  { id: 'progress', label: 'Progress', icon: TrendingUp },
   { id: 'settings', label: 'Settings', icon: Settings },
 ] as const;
 
@@ -78,7 +76,6 @@ export default function Layout() {
             />
           )}
           {screen === 'workouts' && <WorkoutsTab key={workoutId ?? 'list'} initialWorkoutId={workoutId} />}
-          {screen === 'progress' && <ProgressTab />}
           {screen === 'settings' && <SettingsTab />}
         </div>
       </main>

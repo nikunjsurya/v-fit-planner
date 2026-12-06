@@ -5,7 +5,6 @@ import { Button } from '../ui/button';
 import { Download, Upload, Trash2, User, Bell, AlertTriangle, CheckCircle2, X } from 'lucide-react';
 import { formatDateKey } from '../../utils/dateKeys';
 import { RECOVERY_FLAG_KEY } from '../../hooks/useLocalStorage';
-import PageVisual from '../ui/PageVisual';
 
 type RecoveryNotice = { key: string; message: string; at: string };
 
@@ -134,7 +133,6 @@ export default function SettingsTab() {
         <p className="text-slate-400">Manage your data and profile.</p>
       </div>
 
-      <PageVisual name="settings" />
 
       {recovery && (
         <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 flex items-start gap-3">

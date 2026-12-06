@@ -71,7 +71,7 @@ export default function DashboardTab({ onOpenWorkout }: { onOpenWorkout?: (id: s
 
   useEffect(() => {
     // Surface the most recent missed workout in the last 3 days, but only when
-    // viewing today — don't nag while reviewing history.
+    // viewing today; don't nag while reviewing history.
     if (!isViewingToday) {
       setMissedWorkout(null);
       return;
@@ -268,7 +268,22 @@ export default function DashboardTab({ onOpenWorkout }: { onOpenWorkout?: (id: s
           <CardContent className="relative z-10 flex flex-col h-[calc(100%-80px)]">
             {expectedWorkout ? (
               <div className="space-y-4 flex-1">
-                <p className="text-sm text-slate-300">{expectedWorkout.description}</p>
+                <ol className="space-y-1.5">
+                  {expectedWorkout.exercises.map((ex, i) => (
+                    <li key={ex.id} className="flex justify-between gap-3 text-sm">
+                      <span className="text-slate-200">
+                        <span className="text-slate-500 mr-2">{i + 1}.</span>
+                        {ex.name}
+                      </span>
+                      <span className="text-slate-400 text-xs shrink-0 pt-0.5">{ex.sets.replace(/ sets? x /, ' x ')}</span>
+                    </li>
+                  ))}
+                  {expectedWorkout.cardio && (
+                    <li className="text-xs text-slate-400 pt-1">
+                      Cardio: {expectedWorkout.cardio.description}, {expectedWorkout.cardio.duration}
+                    </li>
+                  )}
+                </ol>
                 <div className="flex items-center space-x-2 pt-2">
                   <button
                     onClick={() =>
@@ -294,7 +309,7 @@ export default function DashboardTab({ onOpenWorkout }: { onOpenWorkout?: (id: s
                       onClick={() => onOpenWorkout(expectedWorkout.id)}
                       className="flex items-center px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-800 text-sm font-bold text-slate-200 hover:bg-slate-700 transition"
                     >
-                      Open exercises
+                      Log / edit
                     </button>
                   )}
                 </div>

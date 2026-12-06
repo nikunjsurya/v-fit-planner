@@ -38,7 +38,7 @@ describe('WorkoutsTab edit guard', () => {
     fireEvent.change(nameInput, { target: { value: '   ' } });
 
     // Click Save.
-    const saveBtn = screen.getByRole('button', { name: /save/i });
+    const saveBtn = screen.getAllByRole('button', { name: /save/i })[0]!;
     fireEvent.click(saveBtn);
 
     // The guard fires alert + bails.
@@ -47,7 +47,57 @@ describe('WorkoutsTab edit guard', () => {
     );
 
     // Edit mode should still be open (Save was rejected, not committed).
-    expect(screen.getByRole('button', { name: /save/i })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /save/i })[0]!).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /cancel/i })).toBeInTheDocument();
+  });
+});
+
+describe('WorkoutsTab editing', () => {
+  const openFirstWorkout = () => {
+    render(
+      <AppProvider>
+        <WorkoutsTab />
+      </AppProvider>,
+    );
+    fireEvent.click(screen.getAllByRole('heading', { name: /day \d/i })[0]!);
+  };
+
+  beforeEach(() => localStorage.clear());
+
+  it('adds an exercise and keeps it after save', () => {
+    openFirstWorkout();
+    fireEvent.click(screen.getByRole('button', { name: /^edit$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /add exercise/i }));
+    const inputs = screen.getAllByLabelText(/^exercise \d+$/i);
+    fireEvent.change(inputs[inputs.length - 1]!, { target: { value: 'Hip Thrust' } });
+    fireEvent.click(screen.getAllByRole('button', { name: /save/i })[0]!);
+    expect(screen.getByText('Hip Thrust')).toBeInTheDocument();
+  });
+
+  it('removes an exercise', () => {
+    openFirstWorkout();
+    fireEvent.click(screen.getByRole('button', { name: /^edit$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /remove exercise 1/i }));
+    fireEvent.click(screen.getAllByRole('button', { name: /save/i })[0]!);
+    expect(screen.queryByText('Machine Chest Press')).not.toBeInTheDocument();
+  });
+
+  it('lets you type a comma in alternatives', () => {
+    openFirstWorkout();
+    fireEvent.click(screen.getByRole('button', { name: /^edit$/i }));
+    const alt = screen.getAllByLabelText(/alternatives/i)[0] as HTMLInputElement;
+    fireEvent.change(alt, { target: { value: 'Push-ups, ' } });
+    expect(alt.value).toBe('Push-ups, ');
+  });
+
+  it('a note alone does not mark the exercise done, and un-ticking keeps the note', () => {
+    openFirstWorkout();
+    fireEvent.click(screen.getAllByRole('button', { name: /toggle note/i })[0]!);
+    fireEvent.change(screen.getByPlaceholderText(/note for this exercise/i), { target: { value: '40kg' } });
+    const done = screen.getAllByRole('button', { name: /done/i })[0]!;
+    expect(done).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(done);
+    fireEvent.click(done);
+    expect(screen.getByPlaceholderText(/note for this exercise/i)).toHaveValue('40kg');
   });
 });

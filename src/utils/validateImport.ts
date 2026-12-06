@@ -52,7 +52,7 @@ export type DailyTracking = {
 };
 
 export type ExerciseTracking = {
-  status: 'done' | 'skipped' | 'replaced';
+  status?: 'done' | 'skipped' | 'replaced'; // absent = only a note
   replacementName?: string;
   note?: string;
 };
@@ -220,14 +220,14 @@ function validateWorkout(raw: unknown, idx: number): WorkoutDay | string {
 function validateExerciseTracking(raw: unknown): ExerciseTracking | null {
   if (!isObject(raw)) return null;
   const { status, replacementName, note } = raw;
-  if (status !== 'done' && status !== 'skipped' && status !== 'replaced')
+  if (status != null && status !== 'done' && status !== 'skipped' && status !== 'replaced')
     return null;
   if (replacementName != null && !isBoundedString(replacementName))
     return null;
   if (note != null && !isBoundedString(note, MAX_NOTE_LENGTH))
     return null;
   return {
-    status,
+    ...(status != null ? { status } : {}),
     ...(isString(replacementName) ? { replacementName } : {}),
     ...(isString(note) ? { note } : {}),
   };

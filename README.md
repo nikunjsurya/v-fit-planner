@@ -1,6 +1,6 @@
 # V-Fit Planner
 
-A personal, single-user fitness planner: one Today screen (workout of the day, daily habits, sleep, notes) with Workouts, Progress and Settings one tap away in the header. Mobile-first, dark-only, fully offline. Ships as an installable PWA you add to your iPhone home screen. Architected so a React Native / Expo iOS port stays a mechanical refactor.
+A personal, single-user fitness planner: one Today screen (workout of the day, daily habits, sleep, notes) with Workouts and Settings one tap away in the header. Workouts are editable (add, remove, change exercises). Mobile-first, dark-only, fully offline. Ships as an installable PWA you add to your iPhone home screen. Architected so a React Native / Expo iOS port stays a mechanical refactor.
 
 ## Stack
 
@@ -84,7 +84,6 @@ src/
     tabs/
       DashboardTab.tsx     # Today: workout of the day, habits, sleep, daily note
       WorkoutsTab.tsx      # weekly plan, edit, per-exercise done/skip/replace + notes
-      ProgressTab.tsx      # weight / waist / sleep history
       SettingsTab.tsx      # editable profile, reminder placeholders, backup, reset
 ```
 
@@ -96,7 +95,7 @@ All state lives in `localStorage` under these keys:
 |---|---|
 | `fit_workouts` | `WorkoutDay[]` (slot, exercises, cardio) |
 | `fit_tracking` | `Record<yyyy-MM-dd, DailyTracking>` |
-| `fit_progress` | `ProgressEntry[]` (weight/waist/sleep history) |
+| `fit_progress` | `ProgressEntry[]` (no screen since 0.3.2; kept for backups) |
 | `fit_reminders` | `ReminderSettings` (placeholder time fields) |
 | `fit_profile` | `UserProfile` (name, age, height, goal weight, diet, shift) |
 
@@ -119,14 +118,14 @@ Because the app is local-only, the only durable backup of your data is the JSON 
 Run `npm run dev` and walk through:
 
 1. Fresh load with empty `localStorage` → Today renders without errors.
-2. Open Workouts, Progress, Settings from the header and come back → no console errors.
+2. Open Workouts and Settings from the header and come back → no console errors.
 3. Workouts → open Push → edit a name and exercise → Save → refresh → edit persists.
 4. Workouts → mark an exercise Done / Skip / Replace → refresh → status persists.
 5. Workouts → open the per-exercise note → type → refresh → note persists.
 6. Today → type a day note → refresh → note persists.
 7. Today → type a daily note → refresh → persists.
 8. Today → step sleep hours → can't go below 0 or above 14.
-9. Progress → log an entry → refresh → entry persists, has a stable id (no collisions if you log twice fast).
+9. Workouts → open a day → Edit → Add exercise → name it → Save → refresh → it shows on Today.
 10. Settings → edit profile fields → refresh → persists, and the desktop sidebar reflects the new values.
 11. Settings → Backup → JSON downloads, contains `"schemaVersion": 1`.
 12. Settings → corrupt one key in DevTools (`localStorage.setItem('fit_workouts', '{not json')`) → reload → app still loads (slice falls back, console warns).

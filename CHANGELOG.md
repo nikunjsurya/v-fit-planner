@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.2 - 2026-12-06
+
+- Two screens plus Settings: removed the Progress screen (old entries stay in
+  storage and in backups) and the remaining illustrations.
+- Today lists the day's exercises with sets and reps, readable at a glance.
+- Workouts: add and remove exercises, and edit the Alternate plan (Edit now
+  works on whichever plan is showing). Save sits at the bottom too.
+- Fixed: commas couldn't be typed in the alternatives field, so only one
+  alternative could ever be entered.
+- Fixed: writing an exercise note marked the exercise Done, and un-ticking
+  Done/Skip/Replace deleted that exercise's note.
+- Fixed: an installed app kept showing old screens (and a broken image)
+  after an update; it now checks on resume and reloads once.
+
 ## 0.3.1 - 2026-12-06
 
 - Trimmed Today: removed the illustration, the protein calculator, the
