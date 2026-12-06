@@ -82,7 +82,7 @@ src/
     ui/
       card.tsx, button.tsx
     tabs/
-      DashboardTab.tsx     # Today: habits, sleep, meal-prep boxes, daily note
+      DashboardTab.tsx     # Today: workout of the day, habits, sleep, daily note
       WorkoutsTab.tsx      # weekly plan, edit, per-exercise done/skip/replace + notes
       ProgressTab.tsx      # weight / waist / sleep history
       SettingsTab.tsx      # editable profile, reminder placeholders, backup, reset

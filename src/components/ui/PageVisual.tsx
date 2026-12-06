@@ -1,10 +1,6 @@
 import { cn } from '../../lib/utils';
 
 const PAGE_VISUALS = {
-  today: {
-    src: '/images/night-shift-training.svg',
-    alt: 'Night training gym scene',
-  },
   workouts: {
     src: '/images/workout-rotation.svg',
     alt: 'Workout rotation with strength training equipment',

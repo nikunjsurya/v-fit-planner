@@ -6,7 +6,6 @@ export type DayPlan = {
   expectedSlot: WorkoutSlot | null;
   expectedWorkout: WorkoutDay | null;
   scheduleNote: string;
-  eatingNotes: string[];
 };
 
 // Maps JS getDay() (0=Sun..6=Sat) to the user's training rotation. The user
@@ -32,39 +31,6 @@ const SCHEDULE_NOTES: Record<number, string> = {
   6: 'Recovery / rest day. Work day.',
 };
 
-const EATING_NOTES: Record<number, string[]> = {
-  0: [
-    'Meal Prep: cook Soya Chunks + Rice tonight for Sun/Mon/Tue.',
-    'Pre-gym (~11:30 PM): Banana or cereal',
-    'Post-gym (~1:00 AM): Shake immediately after',
-  ],
-  1: [
-    'Meal-prep box (Soya Chunks).',
-    'Pre-gym (~11:30 PM): Banana or cereal',
-    'Post-gym (~1:00 AM): Shake immediately after',
-  ],
-  2: [
-    'Wake 2:30–4 PM: Soya box',
-    'Pre-gym (6:30 PM): Banana / Vector',
-    'Post-gym (9:00 PM): 2 scoops whey + creatine',
-    'Work 1–3 AM: Meal box / Greek yogurt',
-  ],
-  3: ['Meal Prep: cook Tofu / Chana / Rajma for Thu/Fri/Sat.'],
-  4: [
-    'Wake 2:30–4 PM: Curry box',
-    'Pre-gym (6:30 PM): Banana / Vector',
-    'Post-gym (9:00 PM): 2 scoops whey + creatine',
-    'Work 1–3 AM: Meal box',
-  ],
-  5: [
-    'Wake 2:30–4 PM: Curry box',
-    'Pre-gym (6:30 PM): Banana / Vector',
-    'Post-gym (9:00 PM): 2 scoops whey + creatine',
-    'Work 1–3 AM: Meal box',
-  ],
-  6: ['Curry box', 'Greek yogurt'],
-};
-
 export function getDayPlan(date: Date, workouts: WorkoutDay[]): DayPlan {
   const dayOfWeek = date.getDay();
   const expectedSlot = DAY_TO_SLOT[dayOfWeek] ?? null;
@@ -76,6 +42,5 @@ export function getDayPlan(date: Date, workouts: WorkoutDay[]): DayPlan {
     expectedSlot,
     expectedWorkout,
     scheduleNote: SCHEDULE_NOTES[dayOfWeek] ?? '',
-    eatingNotes: EATING_NOTES[dayOfWeek] ?? [],
   };
 }

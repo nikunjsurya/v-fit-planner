@@ -17,14 +17,12 @@ import {
   Moon,
   Coffee,
   AlertTriangle,
-  Calculator,
-  ChefHat,
   StickyNote,
 } from 'lucide-react';
 import { WorkoutDay } from '../../data/initialData';
 import { getDayPlan } from '../../utils/dayPlan';
 import { formatDateKey, parseDateKey } from '../../utils/dateKeys';
-import PageVisual from '../ui/PageVisual';
+import { useLocalStorage } from '../../hooks/useLocalStorage';
 
 const EMPTY_TRACKING: DailyTracking = {
   creatine: false,
@@ -56,17 +54,15 @@ function hasTrackingActivity(day: DailyTracking | undefined): boolean {
 export default function DashboardTab({ onOpenWorkout }: { onOpenWorkout?: (id: string) => void }) {
   const { tracking, setTracking, workouts, selectedDate, setSelectedDate } = useAppContext();
   const [missedWorkout, setMissedWorkout] = useState<{ date: string; workout: WorkoutDay } | null>(null);
-
-  const [proteinCalcOpen, setProteinCalcOpen] = useState(false);
-  const [protBoxes, setProtBoxes] = useState(2);
-  const [protShakes, setProtShakes] = useState(2);
-  const [protExtra, setProtExtra] = useState(20);
+  // Latest missed-workout date the user dismissed. Persisted so the banner
+  // doesn't come back on every habit tap or app open.
+  const [dismissedMissed, setDismissedMissed] = useLocalStorage<string>('fit_dismissed_missed', '');
 
   const todayStr = formatDateKey(selectedDate);
   const selectedTracking: DailyTracking = tracking[todayStr] ?? EMPTY_TRACKING;
   const isViewingToday = isSameDay(selectedDate, new Date());
 
-  const { expectedWorkout, scheduleNote, eatingNotes } = useMemo(
+  const { expectedWorkout, scheduleNote } = useMemo(
     () => getDayPlan(selectedDate, workouts),
     [selectedDate, workouts],
   );
@@ -83,6 +79,7 @@ export default function DashboardTab({ onOpenWorkout }: { onOpenWorkout?: (id: s
     for (let i = 1; i <= 3; i++) {
       const checkDate = subDays(startOfDay(new Date()), i);
       const checkStr = formatDateKey(checkDate);
+      if (checkStr <= dismissedMissed) break; // this and anything older was dismissed
       const plan = getDayPlan(checkDate, workouts);
       const checkTrack = tracking[checkStr];
       if (
@@ -94,7 +91,7 @@ export default function DashboardTab({ onOpenWorkout }: { onOpenWorkout?: (id: s
       }
     }
     setMissedWorkout(null);
-  }, [selectedDate, tracking, workouts, isViewingToday]);
+  }, [selectedDate, tracking, workouts, isViewingToday, dismissedMissed]);
 
   const updateTracking = (patch: Partial<DailyTracking>) => {
     setTracking(prev => ({
@@ -111,16 +108,10 @@ export default function DashboardTab({ onOpenWorkout }: { onOpenWorkout?: (id: s
     updateTracking({ sleepHours: Math.max(SLEEP_MIN, Math.min(SLEEP_MAX, h)) });
   };
 
-  const setMealPrepBoxes = (n: number) => {
-    updateTracking({ mealPrepBoxesDone: Math.max(0, Math.min(3, n)) });
-  };
-
   const weekStart = startOfWeek(selectedDate, { weekStartsOn: 1 });
   const weekDays = Array.from({ length: 7 }).map((_, i) => addDays(weekStart, i));
 
-  const totalProtein = protBoxes * 35 + protShakes * 25 + protExtra;
   const sleepHours = selectedTracking.sleepHours ?? 7;
-  const mealPrepBoxes = selectedTracking.mealPrepBoxesDone ?? 0;
 
   return (
     <div className="space-y-6">
@@ -205,8 +196,6 @@ export default function DashboardTab({ onOpenWorkout }: { onOpenWorkout?: (id: s
         <p className="text-emerald-400 font-medium">{scheduleNote}</p>
       </div>
 
-      <PageVisual name="today" />
-
       {sleepHours < 5 && isViewingToday && expectedWorkout && (
         <div className="bg-red-500/10 border border-red-500/30 rounded-2xl p-4 flex gap-3 shadow-lg max-w-full">
           <span className="text-red-400 mt-0.5">
@@ -241,7 +230,7 @@ export default function DashboardTab({ onOpenWorkout }: { onOpenWorkout?: (id: s
               size="sm"
               variant="outline"
               className="border-amber-500/30 text-amber-500 hover:bg-amber-500/10"
-              onClick={() => setMissedWorkout(null)}
+              onClick={() => setDismissedMissed(missedWorkout.date)}
             >
               Dismiss
             </Button>
@@ -330,55 +319,10 @@ export default function DashboardTab({ onOpenWorkout }: { onOpenWorkout?: (id: s
 
         {/* Daily habits */}
         <Card className={selectedTracking.dayCompleted ? 'opacity-80' : ''}>
-          <CardHeader className="flex flex-row items-center justify-between">
+          <CardHeader>
             <CardTitle>Daily habits</CardTitle>
-            <button
-              onClick={() => setProteinCalcOpen(o => !o)}
-              className="text-slate-500 hover:text-emerald-400"
-              aria-label="Toggle protein calculator"
-              aria-expanded={proteinCalcOpen}
-            >
-              <Calculator className="w-5 h-5" />
-            </button>
           </CardHeader>
           <CardContent>
-            {proteinCalcOpen && (
-              <div className="mb-6 p-4 bg-slate-800/40 rounded-xl border border-slate-700/50">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3 flex items-center">
-                  <Calculator className="w-3 h-3 mr-2" /> Protein estimator
-                </h4>
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-slate-300">Meal boxes (~35g)</span>
-                    <Stepper value={protBoxes} onChange={setProtBoxes} min={0} />
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-slate-300">Shakes (~25g)</span>
-                    <Stepper value={protShakes} onChange={setProtShakes} min={0} />
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-slate-300">Extra (yogurt, etc.)</span>
-                    <input
-                      type="number"
-                      min="0"
-                      max="500"
-                      value={protExtra}
-                      onChange={e => {
-                        const n = Number(e.target.value);
-                        // Clamp + reject NaN / Infinity so the total stays sane.
-                        setProtExtra(Number.isFinite(n) ? Math.max(0, Math.min(500, n)) : 0);
-                      }}
-                      className="w-14 bg-slate-950 border border-slate-800 rounded px-2 py-1 text-sm text-center font-mono outline-none focus:border-emerald-500"
-                    />
-                  </div>
-                  <div className="pt-3 border-t border-slate-700/50 flex justify-between items-center">
-                    <span className="text-sm font-bold text-slate-200">Estimated total:</span>
-                    <span className="text-lg font-black text-emerald-400">{totalProtein}g</span>
-                  </div>
-                </div>
-              </div>
-            )}
-
             <div className="space-y-4">
               <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-800/50">
                 <div className="flex items-center gap-3">
@@ -434,87 +378,6 @@ export default function DashboardTab({ onOpenWorkout }: { onOpenWorkout?: (id: s
                 color="text-orange-400"
               />
             </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Schedule, eating plan, meal-prep boxes */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Schedule & eating plan</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            {eatingNotes.map((note, i) => (
-              <div key={i} className="flex items-start gap-3">
-                <div className="w-2 h-2 rounded-full bg-orange-400 mt-1.5 shrink-0" />
-                <p className="text-sm font-semibold text-slate-200">{note}</p>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-6 pt-5 border-t border-slate-800/50 space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <ChefHat className="w-5 h-5 text-amber-500" />
-                <div>
-                  <p className="text-sm font-medium text-slate-200">Meal-prep boxes done</p>
-                  <p className="text-[11px] text-slate-400">Out of 3 daily portions</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-3 bg-slate-950 px-2 py-1.5 rounded-xl border border-slate-800">
-                <button
-                  onClick={() => setMealPrepBoxes(mealPrepBoxes - 1)}
-                  aria-label="Fewer boxes"
-                  className="w-6 h-6 bg-slate-800 hover:bg-slate-700 rounded text-sm flex items-center justify-center"
-                >
-                  -
-                </button>
-                <span className="text-sm font-bold text-amber-300 w-8 text-center">
-                  {mealPrepBoxes}/3
-                </span>
-                <button
-                  onClick={() => setMealPrepBoxes(mealPrepBoxes + 1)}
-                  aria-label="More boxes"
-                  className="w-6 h-6 bg-slate-800 hover:bg-slate-700 rounded text-sm flex items-center justify-center"
-                >
-                  +
-                </button>
-              </div>
-            </div>
-
-            {mealPrepBoxes < 1 && (
-              <div className="bg-amber-500/10 border border-amber-500/20 p-4 rounded-2xl">
-                <p className="font-bold text-amber-500 text-xs tracking-wider uppercase mb-3">
-                  Quick no-cook backups
-                </p>
-                <ul className="space-y-2.5 text-sm text-amber-200/90">
-                  <li className="flex items-start gap-2">
-                    <span className="text-amber-500 mt-0.5">•</span>
-                    <div>
-                      <strong>Double shake:</strong> 2 scoops whey + peanut butter + banana
-                      <span className="text-xs opacity-70 block">~60g protein. Quickest fix.</span>
-                    </div>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="text-amber-500 mt-0.5">•</span>
-                    <div>
-                      <strong>Yogurt bowl:</strong> 1 big cup Greek yogurt + 1 scoop whey
-                      <span className="text-xs opacity-70 block">~40-50g protein. Filling & sweet.</span>
-                    </div>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="text-amber-500 mt-0.5">•</span>
-                    <div>
-                      <strong>Quick paneer:</strong> 200g paneer cubes, raw or pan-fried
-                      <span className="text-xs opacity-70 block">~36g protein. Simple fats + protein.</span>
-                    </div>
-                  </li>
-                </ul>
-              </div>
-            )}
-          </div>
-
           <div className="mt-6 pt-5 border-t border-slate-800/50">
             <label className="flex items-center gap-2 text-sm font-medium text-slate-200 mb-2">
               <StickyNote className="w-4 h-4 text-emerald-500" />
@@ -529,30 +392,10 @@ export default function DashboardTab({ onOpenWorkout }: { onOpenWorkout?: (id: s
               className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm text-white focus:border-emerald-500 outline-none transition"
             />
           </div>
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
+          </CardContent>
+        </Card>
+      </div>
 
-function Stepper({ value, onChange, min = 0 }: { value: number; onChange: (v: number) => void; min?: number }) {
-  return (
-    <div className="flex items-center gap-3">
-      <button
-        onClick={() => onChange(Math.max(min, value - 1))}
-        aria-label="Decrease"
-        className="w-6 h-6 bg-slate-700 rounded text-xs"
-      >
-        -
-      </button>
-      <span className="text-sm font-mono w-4 text-center">{value}</span>
-      <button
-        onClick={() => onChange(value + 1)}
-        aria-label="Increase"
-        className="w-6 h-6 bg-slate-700 rounded text-xs"
-      >
-        +
-      </button>
     </div>
   );
 }

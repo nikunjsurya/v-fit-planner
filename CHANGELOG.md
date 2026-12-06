@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.1 - 2026-12-06
+
+- Trimmed Today: removed the illustration, the protein calculator, the
+  meal-prep box counter and the schedule & eating-plan card. Day notes now
+  sit at the bottom of Daily habits.
+- Fixed: dismissing the missed-workout banner didn't stick (it came back on
+  the next habit tap or app open). Dismissal is now remembered for that
+  missed day and anything older; a new miss still shows.
+
 ## 0.3.0 - 2026-12-06
 
 - Today is now the only main screen. The seven-tab bar is gone; Workouts,
