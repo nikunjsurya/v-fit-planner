@@ -123,7 +123,7 @@ Run `npm run dev` and walk through:
 3. Workouts → open Push → edit a name and exercise → Save → refresh → edit persists.
 4. Workouts → mark an exercise Done / Skip / Replace → refresh → status persists.
 5. Workouts → open the per-exercise note → type → refresh → note persists.
-6. Today → step "Meal-prep boxes done" 0 → 3 → refresh → persists.
+6. Today → type a day note → refresh → note persists.
 7. Today → type a daily note → refresh → persists.
 8. Today → step sleep hours → can't go below 0 or above 14.
 9. Progress → log an entry → refresh → entry persists, has a stable id (no collisions if you log twice fast).
